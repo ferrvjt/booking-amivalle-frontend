@@ -1,4 +1,44 @@
-export type EstadoSolicitud = 'PENDIENTE' | 'APROBADA' | 'RECHAZADA';
+export type EstadoItem = 'PENDIENTE' | 'APROBADA' | 'RECHAZADA';
+export type EstadoSolicitud = EstadoItem | 'PARCIAL';
+
+export interface ItemReserva {
+  id: number;
+  espacioId: string;
+  inicio: Date;
+  fin: Date;
+  subtotal: number;
+  descuento: number;
+  total: number;
+  estado: EstadoItem;
+  motivoRechazo?: string;
+  reagendada?: { inicio: Date; fin: Date }; // horario original que pidió el solicitante
+}
+
+export interface Solicitud {
+  id: number;
+  nombre: string;
+  correo: string;
+  telefono: string;
+  esEstudiante: boolean;
+  carneVerificado: boolean;
+  items: ItemReserva[];
+}
+
+export type NuevaSolicitud = Omit<Solicitud, 'id' | 'carneVerificado' | 'items'> & {
+  items: Omit<ItemReserva, 'id' | 'estado'>[];
+};
+
+export function estadoSolicitud(s: Solicitud): EstadoSolicitud {
+  const e = s.items.map(i => i.estado);
+  if (e.includes('PENDIENTE')) return 'PENDIENTE';
+  if (e.every(x => x === 'APROBADA')) return 'APROBADA';
+  if (e.every(x => x === 'RECHAZADA')) return 'RECHAZADA';
+  return 'PARCIAL';
+}
+
+/** El total no cuenta los items rechazados. */
+export const totalSolicitud = (s: Solicitud) =>
+  s.items.filter(i => i.estado !== 'RECHAZADA').reduce((t, i) => t + i.total, 0);
 
 export interface Espacio {
   id: string;
@@ -9,23 +49,6 @@ export interface Espacio {
   tarifaEstudianteFinDeSemana?: number;
   exclusivo: boolean;         // true: una reserva a la vez. false: zona compartida
   todoElLocal: boolean;
-}
-
-export interface Solicitud {
-  id: number;
-  espacioIds: string[];       // uno o varios; si es todo el local, solo ['local']
-  nombre: string;
-  correo: string;
-  telefono: string;
-  inicio: Date;
-  fin: Date;
-  esEstudiante: boolean;
-  carneVerificado: boolean;
-  subtotal: number;
-  descuento: number;
-  total: number;
-  estado: EstadoSolicitud;
-  motivoRechazo?: string;
 }
 
 /** Minutos antes del evento. Valores de ejemplo. */

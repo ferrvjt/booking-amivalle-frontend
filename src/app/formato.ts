@@ -11,3 +11,8 @@ export function duracion(min: number): string {
     [min, 'minuto'];
   return `${valor} ${unidad}${valor === 1 ? '' : 's'}`;
 }
+
+export const HORAS_DISPONIBLES = Array.from({ length: 13 }, (_, i) => `${String(8 + i).padStart(2, '0')}:00`);
+const dos = (n: number) => String(n).padStart(2, '0');
+export const fechaISO = (d: Date) => `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`;
+export const hhmm = (d: Date) => `${dos(d.getHours())}:${dos(d.getMinutes())}`;

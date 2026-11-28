@@ -1,13 +1,14 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { Solicitud } from '../../models';
-import { ReservasStore, nombresEspacios, usaTodoElLocal } from '../../reservas.store';
+import { ItemReserva } from '../../models';
+import { ReservasStore, espacioDe } from '../../reservas.store';
 import { hora } from '../../formato';
+
+type Evento = ItemReserva & { nombre: string };
 
 const PX_HORA = 48, HORA_INI = 8, HORAS = 13; // 8:00 a 20:00
 const COLOR: Record<string, string> = {
-  escritorio: '#CCEFEA',
+  coworking: '#CCEFEA',
   sala: '#DBEAFE',
-  oficina: '#FDE7C8',
   local: '#EDE9FE',
 };
 
@@ -16,7 +17,6 @@ const COLOR: Record<string, string> = {
   templateUrl: './calendario-page.html',
   styleUrl: './calendario-page.css',
 })
-
 export class Calendario {
   private store = inject(ReservasStore);
   readonly hora = hora;
@@ -30,8 +30,12 @@ export class Calendario {
       return d;
     }));
 
-  eventos = (dia: Date) =>
-    this.store.solicitudes().filter(s => s.estado === 'APROBADA' && s.inicio.toDateString() === dia.toDateString());
+  /** Aprobados del día, con el nombre del solicitante. */
+  eventos = (dia: Date): Evento[] =>
+    this.store.solicitudes().flatMap(s =>
+      s.items
+        .filter(i => i.estado === 'APROBADA' && i.inicio.toDateString() === dia.toDateString())
+        .map(i => ({ ...i, nombre: s.nombre })));
 
   /** Reparte en columnas los eventos que coinciden en el mismo día. */
   columnas(dia: Date) {
@@ -47,12 +51,11 @@ export class Calendario {
     return asignados.map(({ e, c }) => ({ e, left: (c / n) * 100, ancho: 100 / n }));
   }
 
-  top = (s: Solicitud) => (s.inicio.getHours() + s.inicio.getMinutes() / 60 - HORA_INI) * PX_HORA;
-  alto = (s: Solicitud) => ((s.fin.getTime() - s.inicio.getTime()) / 3_600_000) * PX_HORA;
+  top = (i: ItemReserva) => (i.inicio.getHours() + i.inicio.getMinutes() / 60 - HORA_INI) * PX_HORA;
+  alto = (i: ItemReserva) => ((i.fin.getTime() - i.inicio.getTime()) / 3_600_000) * PX_HORA;
 
-  color = (s: Solicitud) =>
-    usaTodoElLocal(s.espacioIds) ? '#EDE9FE' : s.espacioIds.length > 1 ? '#FDE7C8' : COLOR[s.espacioIds[0]];
-  nombres = (s: Solicitud) => nombresEspacios(s.espacioIds);
+  color = (i: ItemReserva) => (espacioDe(i.espacioId).todoElLocal ? COLOR['local'] : COLOR[i.espacioId]);
+  nombreEspacio = (i: ItemReserva) => espacioDe(i.espacioId).nombre;
 
   mover(dias: number) {
     this.lunes.update(d => {
