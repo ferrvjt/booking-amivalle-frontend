@@ -7,7 +7,7 @@
       <div class="card"><b>Solicitud enviada.</b> Quedó pendiente de revisión, te avisaremos por correo.</div>
     } @else {
       <h2>1. Elige el espacio</h2>
-      <p class="muted">Puedes elegir varios a la vez, o reservar todo el local.</p>
+      <p class="muted">Puedes elegir varios espacios y darle un horario distinto a cada uno, o reservar todo el local.</p>
       <div class="lista">
         <label class="sp" [class.on]="todoElLocal()">
           <input type="checkbox" [checked]="todoElLocal()" (change)="todoElLocal.set($any($event.target).checked)">
@@ -30,21 +30,33 @@
       </div>
 
       <h2>2. Fecha y horario</h2>
-      <div class="g3">
-        <div><label class="lb" for="f">Fecha</label><input id="f" class="in" type="date" [min]="hoy" [(ngModel)]="fecha"></div>
-        <div>
-          <label class="lb" for="i">Inicio</label>
-          <select id="i" class="in" [(ngModel)]="horaIni">
-            @for (h of horasDisponibles; track h) { <option [value]="h">{{ h }}</option> }
-          </select>
+      @if (!lineas().length) { <p class="muted">Elige al menos un espacio.</p> }
+      @for (l of lineas(); track l.espacio.id) {
+        <div class="card bloque">
+          <b>{{ l.espacio.nombre }}</b>
+          <div class="g3">
+            <div>
+              <label class="lb" [attr.for]="'f' + l.espacio.id">Fecha</label>
+              <input [id]="'f' + l.espacio.id" class="in" type="date" [min]="hoy"
+                    [ngModel]="horario(l.espacio.id).fecha" (ngModelChange)="setHorario(l.espacio.id, 'fecha', $event)">
+            </div>
+            <div>
+              <label class="lb" [attr.for]="'i' + l.espacio.id">Inicio</label>
+              <select [id]="'i' + l.espacio.id" class="in"
+                      [ngModel]="horario(l.espacio.id).ini" (ngModelChange)="setHorario(l.espacio.id, 'ini', $event)">
+                @for (h of horasDisponibles; track h) { <option [value]="h">{{ h }}</option> }
+              </select>
+            </div>
+            <div>
+              <label class="lb" [attr.for]="'h' + l.espacio.id">Fin</label>
+              <select [id]="'h' + l.espacio.id" class="in"
+                      [ngModel]="horario(l.espacio.id).fin" (ngModelChange)="setHorario(l.espacio.id, 'fin', $event)">
+                @for (h of horasDisponibles; track h) { <option [value]="h">{{ h }}</option> }
+              </select>
+            </div>
+          </div>
         </div>
-        <div>
-          <label class="lb" for="h">Fin</label>
-          <select id="h" class="in" [(ngModel)]="horaFin">
-            @for (h of horasDisponibles; track h) { <option [value]="h">{{ h }}</option> }
-          </select>
-        </div>
-      </div>
+      }
 
       <h2>3. Tus datos</h2>
       <div class="g2">
@@ -69,22 +81,24 @@
 
   <aside class="card">
     <h2>Resumen</h2>
-    @if (precio(); as p) {
-      <p class="muted">{{ rango(inicio()!, fin()!) }}</p>
-      @for (l of p.espacios; track l.espacioId) {
+    @if (lineas().length) {
+      @for (l of lineas(); track l.espacio.id) {
         <div class="esp">
-          <b>{{ l.nombre }}</b>
-          @for (t of l.tramos; track t.etiqueta) {
-            <div class="fila"><span>{{ t.horas }} h × {{ q(t.tarifa) }} ({{ t.etiqueta }})</span><span>{{ q(t.monto) }}</span></div>
-          }
-          @if (l.descuento) {
-            <div class="fila desc"><span>Tarifa de estudiante</span><span>−{{ q(l.descuento) }}</span></div>
+          <b>{{ l.espacio.nombre }}</b>
+          @if (l.precio; as p) {
+            <p class="muted">{{ rango(l.inicio!, l.fin!) }}</p>
+            @for (t of p.espacios[0].tramos; track t.etiqueta) {
+              <div class="fila"><span>{{ t.horas }} h × {{ q(t.tarifa) }} ({{ t.etiqueta }})</span><span>{{ q(t.monto) }}</span></div>
+            }
+            @if (p.descuento) { <div class="fila desc"><span>Tarifa de estudiante</span><span>−{{ q(p.descuento) }}</span></div> }
+          } @else {
+            <p class="muted">Elige la fecha y un horario válido (horas completas).</p>
           }
         </div>
       }
-      <div class="fila total"><span>Total</span><span>{{ q(p.total) }}</span></div>
+      <div class="fila total"><span>Total</span><span>{{ q(total()) }}</span></div>
     } @else {
-      <p class="muted">Elige al menos un espacio, la fecha y un horario válido (horas completas).</p>
+      <p class="muted">Elige al menos un espacio.</p>
     }
     <button class="btn" [disabled]="!valido() || enviada()" (click)="enviar()">Enviar solicitud</button>
     <p class="muted">Tu solicitud quedará <b>pendiente</b> hasta que el administrador la acepte o la rechace.</p>

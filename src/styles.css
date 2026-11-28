@@ -74,3 +74,4 @@ h2 { font-size: 18px; margin: 0 0 14px; }
 .badge.PENDIENTE { background: #fef0c7; color: #93370d; }
 .badge.APROBADA { background: #d1fadf; color: #05603a; }
 .badge.RECHAZADA { background: #fee4e2; color: #b42318; }
+.PARCIAL { background: #E0E7FF; color: #3730A3; }

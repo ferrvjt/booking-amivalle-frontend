@@ -4,7 +4,7 @@
 
     <div class="tabs">
       @for (f of filtros; track f) {
-        <button [class.on]="filtro() === f" (click)="filtro.set(f)">{{ etiquetas[f] }} · {{ cuenta(f) }}</button>
+        <button [class.on]="filtro() === f" (click)="filtro.set(f)">{{ tabs[f] }} · {{ cuenta(f) }}</button>
       }
     </div>
 
@@ -15,17 +15,14 @@
       @for (s of lista(); track s.id) {
         <button class="rw" [class.sel]="seleccion() === s.id" (click)="elegir(s)">
           <b>{{ s.nombre }}</b>
-          <span>
-            {{ nombres(s) }}
-            @if (usaLocal(s)) { <br><span class="muted">Aviso con más anticipación</span> }
-          </span>
-          <span>{{ rango(s.inicio, s.fin) }}</span>
-          <span>{{ q(s.total) }}</span>
-          <span><span class="badge" [class]="s.estado">{{ etiquetas[s.estado] }}</span></span>
-        </button>
-      } @empty {
-        <p class="muted vacio">No hay solicitudes en esta pestaña.</p>
-      }
+          <span>{{ espacios(s) }}</span>
+          <span>{{ fechas(s) }}</span>
+          <span>{{ q(total(s)) }}</span>
+          <span><span class="badge" [class]="estado(s)">{{ etiquetas[estado(s)] }}</span></span>
+                  </button>
+                } @empty {
+                  <p class="muted vacio">No hay solicitudes en esta pestaña.</p>
+                }
     </div>
   </section>
 
@@ -33,36 +30,71 @@
     @if (actual(); as s) {
       <h2>{{ s.nombre }}</h2>
       <p class="muted">{{ s.correo }} · {{ s.telefono }}</p>
-      <p><b>{{ nombres(s) }}</b><br><span class="muted">{{ rango(s.inicio, s.fin) }}</span></p>
-
-      <div class="fila"><span>Subtotal</span><span>{{ q(s.subtotal) }}</span></div>
-      @if (s.descuento) {
-        <div class="fila desc"><span>Descuento estudiante</span><span>−{{ q(s.descuento) }}</span></div>
-      }
-      <div class="fila total"><span>Total</span><span>{{ q(s.total) }}</span></div>
 
       @if (s.esEstudiante) {
         <label class="chk">
           <input type="checkbox" [checked]="s.carneVerificado"
-                 (change)="store.setCarne(s.id, $any($event.target).checked)"> Carné verificado
+                (change)="store.setCarne(s.id, $any($event.target).checked)"> Carné verificado
         </label>
-        <p class="muted">Si apruebas sin verificar el carné, se quita el descuento.</p>
+        <p class="muted">Si apruebas sin verificar el carné, se quita la tarifa de estudiante.</p>
       }
 
-      @if (s.estado === 'PENDIENTE') {
-        <div class="info">
-          Al aprobar se creará el evento en Google Calendar, con una notificación
-          {{ duracion(aviso(s).notificacion) }} antes y un correo {{ duracion(aviso(s).correo) }} antes.
+      @if (error()) { <p class="err" role="alert">{{ error() }}</p> }
+
+      @for (it of s.items; track it.id) {
+        <div class="item">
+          <div class="item-cab">
+            <b>{{ nombreEspacio(it) }}</b>
+            <span class="badge" [class]="it.estado">{{ etiquetas[it.estado] }}</span>
+          </div>
+          <p class="muted">{{ rango(it.inicio, it.fin) }}</p>
+          @if (it.reagendada) {
+            <p class="muted">Reagendada. Pidió: {{ rango(it.reagendada.inicio, it.reagendada.fin) }}</p>
+          }
+          @if (it.descuento) {
+            <div class="fila desc"><span>Tarifa de estudiante</span><span>−{{ q(it.descuento) }}</span></div>
+          }
+          <div class="fila"><span>Total</span><span>{{ q(it.total) }}</span></div>
+
+          @if (it.estado === 'PENDIENTE') {
+            <div class="info">
+              Al aprobar se creará el evento en Google Calendar, con una notificación
+              {{ duracion(aviso(it).notificacion) }} antes y un correo {{ duracion(aviso(it).correo) }} antes.
+            </div>
+
+            @if (itemActivo() === it.id) {
+              @if (modo() === 'rechazar') {
+                <label class="lb" [attr.for]="'m' + it.id">Motivo del rechazo</label>
+                <input [id]="'m' + it.id" class="in" [(ngModel)]="motivo">
+              } @else {
+                <div class="g3">
+                  <input class="in" type="date" aria-label="Nueva fecha" [(ngModel)]="rFecha">
+                  <select class="in" aria-label="Nueva hora de inicio" [(ngModel)]="rIni">
+                    @for (h of horas; track h) { <option [value]="h">{{ h }}</option> }
+                  </select>
+                  <select class="in" aria-label="Nueva hora de fin" [(ngModel)]="rFin">
+                    @for (h of horas; track h) { <option [value]="h">{{ h }}</option> }
+                  </select>
+                </div>
+              }
+              <div class="acciones">
+                <button class="btn" (click)="confirmar(s, it)">Confirmar</button>
+                <button class="btn neutro" (click)="cancelar()">Cancelar</button>
+              </div>
+            } @else {
+              <div class="acciones">
+                <button class="btn" (click)="aprobar(s, it)">Aprobar</button>
+                <button class="btn neutro" (click)="abrir(it, 'reagendar')">Reagendar</button>
+                <button class="btn sec" (click)="abrir(it, 'rechazar')">Rechazar</button>
+              </div>
+            }
+          } @else if (it.motivoRechazo) {
+            <p class="muted">Motivo: {{ it.motivoRechazo }}</p>
+          }
         </div>
-        @if (error()) { <p class="err" role="alert">{{ error() }}</p> }
-        <button class="btn" (click)="aprobar(s)">Aprobar</button>
-
-        <label class="lb mt" for="m">Motivo del rechazo</label>
-        <input id="m" class="in" [(ngModel)]="motivo">
-        <button class="btn sec mt" (click)="rechazar(s)">Rechazar</button>
-      } @else if (s.motivoRechazo) {
-        <p class="muted">Motivo: {{ s.motivoRechazo }}</p>
       }
+
+      <div class="fila total"><span>Total</span><span>{{ q(total(s)) }}</span></div>
     } @else {
       <p class="muted">Elige una solicitud para ver el detalle.</p>
     }

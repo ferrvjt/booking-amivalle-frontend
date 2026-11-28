@@ -10,6 +10,12 @@
 .chk { display: flex; gap: 10px; align-items: center; min-height: 44px; }
 .info { margin: 14px 0; padding: 12px 14px; background: var(--acc-bg); border-radius: 10px; font-size: 13px; }
 .mt { margin-top: 10px; }
+.item { padding: 14px 0; border-top: 1px solid var(--line); }
+.item-cab { display: flex; justify-content: space-between; align-items: center; }
+.acciones { display: flex; gap: 8px; margin-top: 10px; }
+.acciones .btn { height: 40px; font-size: 14px; }
+.btn.neutro { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+.g3 { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 8px; margin-top: 10px; }
 
 @media (max-width: 1000px) {
   .wrap { grid-template-columns: 1fr; }

@@ -12,6 +12,8 @@ aside { position: sticky; top: 24px; }
 .chk { display: flex; gap: 10px; align-items: center; min-height: 44px; }
 .sp.off { opacity: .5; cursor: not-allowed; }
 .esp { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.bloque { margin-bottom: 12px; }
+.bloque .g3 { margin: 10px 0 0; }
 
 @media (max-width: 860px) {
   .wrap { grid-template-columns: 1fr; }

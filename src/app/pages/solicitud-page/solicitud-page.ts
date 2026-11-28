@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { ESPACIOS, ReservasStore } from '../../reservas.store';
 import { calcularPrecio } from '../../pricing';
 import { q, rango } from '../../formato';
+interface Horario { fecha: string; ini: string; fin: string; }
 
 @Component({
   selector: 'app-solicitud',
@@ -21,7 +22,7 @@ export class Solicitud {
 
   seleccion = signal<string[]>([]);
   todoElLocal = signal(false);
-  fecha = signal(''); horaIni = signal('10:00'); horaFin = signal('13:00');
+  horarios = signal<Record<string, Horario>>({});
   nombre = signal(''); correo = signal(''); telefono = signal('');
   esEstudiante = signal(false); carne = signal<string | null>(null);
   enviada = signal(false);
@@ -31,26 +32,40 @@ export class Solicitud {
   tieneTarifaEstudiante = computed(() => this.elegidos().some(e => e.tarifaEstudianteSemana != null));
   estudianteActivo = computed(() => this.esEstudiante() && this.tieneTarifaEstudiante());
 
-  inicio = computed(() => (this.fecha() ? new Date(`${this.fecha()}T${this.horaIni()}`) : null));
-  fin = computed(() => (this.fecha() ? new Date(`${this.fecha()}T${this.horaFin()}`) : null));
-  precio = computed(() => {
-    const i = this.inicio(), f = this.fin();
-    return i && f ? calcularPrecio(this.elegidos(), i, f, this.estudianteActivo()) : null;
-  });
-  valido = computed(() =>
-    !!this.precio() && !!this.nombre().trim() && this.correo().includes('@') &&
-    this.inicio()! > new Date() && (!this.estudianteActivo() || !!this.carne()));
+  horario = (id: string): Horario => this.horarios()[id] ?? { fecha: '', ini: '10:00', fin: '11:00' };
+  setHorario(id: string, campo: keyof Horario, valor: string) {
+    this.horarios.update(h => ({ ...h, [id]: { ...this.horario(id), [campo]: valor } }));
+  }
 
+  lineas = computed(() => this.elegidos().map(espacio => {
+    const h = this.horario(espacio.id);
+    const inicio = h.fecha ? new Date(`${h.fecha}T${h.ini}`) : null;
+    const fin = h.fecha ? new Date(`${h.fecha}T${h.fin}`) : null;
+    const precio = inicio && fin ? calcularPrecio([espacio], inicio, fin, this.esEstudiante()) : null;
+    return { espacio, inicio, fin, precio };
+  }));
+  total = computed(() => this.lineas().reduce((t, l) => t + (l.precio?.total ?? 0), 0));
+
+  valido = computed(() =>
+    this.lineas().length > 0 && this.lineas().every(l => !!l.precio && l.inicio! > new Date()) &&
+    !!this.nombre().trim() && this.correo().includes('@') && (!this.estudianteActivo() || !!this.carne()));
+
+  /** Al agregar un espacio, copia el horario del último para ahorrar tiempo. */
   alternar(id: string) {
-    this.seleccion.update(l => (l.includes(id) ? l.filter(x => x !== id) : [...l, id]));
+    const sel = this.seleccion();
+    if (sel.includes(id)) { this.seleccion.set(sel.filter(x => x !== id)); return; }
+    if (sel.length) { const base = this.horario(sel[sel.length - 1]); this.horarios.update(h => ({ ...h, [id]: { ...base } })); }
+    this.seleccion.set([...sel, id]);
   }
 
   enviar() {
-    const p = this.precio(); if (!p || !this.valido()) return;
+    if (!this.valido()) return;
     this.store.crear({
-      espacioIds: this.elegidos().map(e => e.id), nombre: this.nombre().trim(), correo: this.correo(),
-      telefono: this.telefono(), inicio: this.inicio()!, fin: this.fin()!, esEstudiante: this.estudianteActivo(),
-      subtotal: p.subtotal, descuento: p.descuento, total: p.total,
+      nombre: this.nombre().trim(), correo: this.correo(), telefono: this.telefono(), esEstudiante: this.estudianteActivo(),
+      items: this.lineas().map(l => ({
+        espacioId: l.espacio.id, inicio: l.inicio!, fin: l.fin!,
+        subtotal: l.precio!.subtotal, descuento: l.precio!.descuento, total: l.precio!.total,
+      })),
     }); // TODO: POST /api/solicitudes (y subir el carné)
     this.enviada.set(true);
   }
