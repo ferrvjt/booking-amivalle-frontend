@@ -30,6 +30,11 @@ export class Admin {
   motivo = signal('');
   rFecha = signal(''); rIni = signal('10:00'); rFin = signal('11:00');
   error = signal('');
+  errorCarga = signal('');
+
+  constructor(){this.cargar();}
+
+  async cargar() { this.errorCarga.set((await this.store.cargar()) ?? ''); }
 
   private enPestana = (s: Solicitud, f: Pestana) => (estadoSolicitud(s) === 'PENDIENTE') === (f === 'PENDIENTE');
   lista = computed(() => this.store.solicitudes().filter(s => this.enPestana(s, this.filtro())));
@@ -49,17 +54,25 @@ export class Admin {
   }
   cancelar() { this.itemActivo.set(null); this.modo.set(null); this.error.set(''); }
 
-  aprobar(s: Solicitud, it: ItemReserva) { this.error.set(this.store.aprobarItem(s.id, it.id) ?? ''); }
+  async aprobar(it: ItemReserva) { this.error.set(await this.store.aprobarItem(it.id) ?? ''); }
 
-  confirmar(s: Solicitud, it: ItemReserva) {
+  async confirmar(it: ItemReserva) {
+    let err: string | null;
     if (this.modo() === 'rechazar') {
       if (!this.motivo().trim()) return this.error.set('Escribe el motivo del rechazo.');
-      this.store.rechazarItem(s.id, it.id, this.motivo().trim());
+      err = await this.store.rechazarItem(it.id, this.motivo().trim());
     } else {
-      const err = this.store.reagendarItem(s.id, it.id,
+      if (!this.rFecha()) return this.error.set('Elige la nueva fecha.');
+      err = await this.store.reagendarItem(it.id,
         new Date(`${this.rFecha()}T${this.rIni()}`), new Date(`${this.rFecha()}T${this.rFin()}`));
-      if (err) return this.error.set(err);
     }
+    if (err) return this.error.set(err);
     this.cancelar();
+  }
+  async reintentar(it: ItemReserva) { this.error.set((await this.store.sincronizarItem(it.id)) ?? ''); }
+
+  async conectarGoogle() {
+    try { location.href = await this.store.urlGoogle(); }
+    catch { this.error.set('No se pudo iniciar la conexión con Google.'); }
   }
 }

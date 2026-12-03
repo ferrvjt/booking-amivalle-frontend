@@ -1,0 +1,1 @@
+export const API = 'http://localhost:3000'; // en producción: la URL real de tu API (https)

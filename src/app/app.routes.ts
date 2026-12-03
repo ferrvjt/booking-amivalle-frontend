@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import {authGuard} from './core/auth.guard';
 
 export const routes: Routes = [
   {
@@ -6,11 +7,16 @@ export const routes: Routes = [
     title: 'Solicitar reserva',
     loadComponent: () => import('./pages/solicitud-page/solicitud-page').then(m => m.Solicitud)
   },
-  // TODO: protege /admin con un guard de autenticación
+  {
+    path: 'login',
+    title: 'Iniciar sesión',
+    loadComponent: () => import('./pages/login-page/login-page').then(m => m.Login)
+  },
   {
     path: 'admin',
     title: 'Solicitudes',
-    loadComponent: () => import('./pages/admin-page/admin-page').then(m => m.Admin)
+    loadComponent: () => import('./pages/admin-page/admin-page').then(m => m.Admin),
+    canActivate: [authGuard]
   },
   {
     path: 'admin/calendario',

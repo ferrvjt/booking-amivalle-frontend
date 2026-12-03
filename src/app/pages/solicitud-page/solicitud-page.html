@@ -71,8 +71,8 @@
             <span class="muted">(tarifa sujeta a verificación del carné)</span></label>
           @if (esEstudiante()) {
             <label class="lb" for="cf">Foto o archivo de tu carné</label>
-            <input id="cf" class="in" type="file" accept="image/*,.pdf"
-                   (change)="carne.set($any($event.target).files?.[0]?.name ?? null)">
+            <input id="cf" class="in" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"
+            (change)="carne.set($any($event.target).files?.[0] ?? null)">
           }
         </div>
       }
@@ -100,7 +100,10 @@
     } @else {
       <p class="muted">Elige al menos un espacio.</p>
     }
-    <button class="btn" [disabled]="!valido() || enviada()" (click)="enviar()">Enviar solicitud</button>
+    @if (error()) { <p class="err" role="alert">{{ error() }}</p> }
+    <button class="btn" [disabled]="!valido() || enviada() || enviando()" (click)="enviar()">
+      {{ enviando() ? 'Enviando…' : 'Enviar solicitud' }}
+    </button>
     <p class="muted">Tu solicitud quedará <b>pendiente</b> hasta que el administrador la acepte o la rechace.</p>
   </aside>
 </div>

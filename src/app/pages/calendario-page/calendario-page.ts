@@ -30,6 +30,8 @@ export class Calendario {
       return d;
     }));
 
+  constructor() { this.store.cargar(); }
+  
   /** Aprobados del día, con el nombre del solicitante. */
   eventos = (dia: Date): Evento[] =>
     this.store.solicitudes().flatMap(s =>

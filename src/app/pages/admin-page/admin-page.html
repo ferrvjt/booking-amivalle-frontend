@@ -1,6 +1,8 @@
 <div class="wrap">
   <section>
     <h1>Solicitudes</h1>
+    <button class="btn neutro boton-chico" (click)="conectarGoogle()">Conectar Google Calendar</button>
+    @if (errorCarga()) { <p class="err" role="alert">{{ errorCarga() }}</p> }
 
     <div class="tabs">
       @for (f of filtros; track f) {
@@ -32,6 +34,7 @@
       <p class="muted">{{ s.correo }} · {{ s.telefono }}</p>
 
       @if (s.esEstudiante) {
+        @if (s.tieneCarne) { <button class="btn neutro boton-chico" (click)="store.verCarne(s.id)">Ver carné</button> }
         <label class="chk">
           <input type="checkbox" [checked]="s.carneVerificado"
                 (change)="store.setCarne(s.id, $any($event.target).checked)"> Carné verificado
@@ -56,6 +59,15 @@
           }
           <div class="fila"><span>Total</span><span>{{ q(it.total) }}</span></div>
 
+          @if (it.estado === 'APROBADA') {
+            @if (it.sincronizado) {
+              <p class="muted">En Google Calendar</p>
+            } @else {
+              <p class="err">No se creó el evento: {{ it.errorGoogle }}</p>
+              <button class="btn neutro boton-chico" (click)="reintentar(it)">Reintentar</button>
+            }
+          }
+
           @if (it.estado === 'PENDIENTE') {
             <div class="info">
               Al aprobar se creará el evento en Google Calendar, con una notificación
@@ -78,12 +90,12 @@
                 </div>
               }
               <div class="acciones">
-                <button class="btn" (click)="confirmar(s, it)">Confirmar</button>
+                <button class="btn" (click)="confirmar(it)">Confirmar</button>
                 <button class="btn neutro" (click)="cancelar()">Cancelar</button>
               </div>
             } @else {
               <div class="acciones">
-                <button class="btn" (click)="aprobar(s, it)">Aprobar</button>
+                <button class="btn" (click)="aprobar(it)">Aprobar</button>
                 <button class="btn neutro" (click)="abrir(it, 'reagendar')">Reagendar</button>
                 <button class="btn sec" (click)="abrir(it, 'rechazar')">Rechazar</button>
               </div>

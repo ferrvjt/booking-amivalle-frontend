@@ -16,6 +16,7 @@
 .acciones .btn { height: 40px; font-size: 14px; }
 .btn.neutro { background: #fff; color: var(--ink); border: 1px solid var(--line); }
 .g3 { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 8px; margin-top: 10px; }
+.boton-chico { width: auto; height: 36px; padding: 0 14px; font-size: 14px; margin: 8px 0; }
 
 @media (max-width: 1000px) {
   .wrap { grid-template-columns: 1fr; }

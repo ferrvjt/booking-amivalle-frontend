@@ -1,0 +1,11 @@
+<div class="caja card">
+  <h1>Administrador</h1>
+  <form (ngSubmit)="entrar()">
+    <label class="lb" for="c">Correo</label>
+    <input id="c" name="correo" class="in" type="email" autocomplete="username" [(ngModel)]="correo">
+    <label class="lb sep" for="p">Contraseña</label>
+    <input id="p" name="password" class="in" type="password" autocomplete="current-password" [(ngModel)]="password">
+    @if (error()) { <p class="err" role="alert">{{ error() }}</p> }
+    <button class="btn sep" type="submit" [disabled]="enviando() || !correo() || !password()">Ingresar</button>
+  </form>
+</div>

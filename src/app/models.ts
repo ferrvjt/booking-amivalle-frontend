@@ -12,6 +12,8 @@ export interface ItemReserva {
   estado: EstadoItem;
   motivoRechazo?: string;
   reagendada?: { inicio: Date; fin: Date }; // horario original que pidió el solicitante
+  sincronizado?: boolean;        // ya tiene evento en Google Calendar
+  errorGoogle?: string | null;   // por qué falló la sincronización
 }
 
 export interface Solicitud {
@@ -20,6 +22,7 @@ export interface Solicitud {
   correo: string;
   telefono: string;
   esEstudiante: boolean;
+  tieneCarne?: boolean;
   carneVerificado: boolean;
   items: ItemReserva[];
 }

@@ -23,9 +23,13 @@ export class Solicitud {
   seleccion = signal<string[]>([]);
   todoElLocal = signal(false);
   horarios = signal<Record<string, Horario>>({});
-  nombre = signal(''); correo = signal(''); telefono = signal('');
-  esEstudiante = signal(false); carne = signal<string | null>(null);
+  nombre = signal(''); correo = signal(''); 
+  telefono = signal('');
+  esEstudiante = signal(false); 
+  carne = signal<File | null>(null);
   enviada = signal(false);
+  enviando= signal(false);
+  error = signal('');
 
   elegidos = computed(() =>
     this.todoElLocal() ? [this.local] : this.espacios.filter(e => this.seleccion().includes(e.id)));
@@ -58,15 +62,18 @@ export class Solicitud {
     this.seleccion.set([...sel, id]);
   }
 
-  enviar() {
-    if (!this.valido()) return;
-    this.store.crear({
+    async enviar() {
+    if (!this.valido() || this.enviando()) return;
+    this.enviando.set(true);
+    this.error.set('');
+    const err = await this.store.crear({
       nombre: this.nombre().trim(), correo: this.correo(), telefono: this.telefono(), esEstudiante: this.estudianteActivo(),
       items: this.lineas().map(l => ({
         espacioId: l.espacio.id, inicio: l.inicio!, fin: l.fin!,
         subtotal: l.precio!.subtotal, descuento: l.precio!.descuento, total: l.precio!.total,
       })),
-    }); // TODO: POST /api/solicitudes (y subir el carné)
-    this.enviada.set(true);
+    }, this.estudianteActivo() ? this.carne() : null);
+    this.enviando.set(false);
+    if (err) this.error.set(err); else this.enviada.set(true);
   }
 }
